@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Your Order</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f5f5f5;
+      margin: 0;
+      padding: 20px;
+    }
+    .box{
+      justify-content: center;
+       background:linear-gradient(to right,#fa953c, #fd6a53);
+       padding: 30px 45px;
+       border-radius: 10px;
+       box-shadow: 0 4px 8px rgba(0, 0, 0, 1.0);
+       width: 300px;
+       margin: auto;
+    }
+    h1 {
+      text-align: center;
+      margin-bottom: 20px;
+      color: #333;
+    }
+
+    #orderItems {
+      max-width: 600px;
+      margin: auto;
+    }
+
+    .itemCard {
+      background: white;
+      padding: 15px;
+      margin-bottom: 12px;
+      border-radius: 8px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+
+    .itemInfo {
+      font-size: 16px;
+      color: #444;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    button {
+      background: #090909;
+      border: none;
+      justify-content: right;
+      margin: 0px 5px;
+      padding: 8px 12px;
+      border-radius: 5px;
+      color: white;
+      cursor: pointer;
+      font-size: 16px;
+    }
+
+    button:hover {
+      background: #fa953c;
+      color: rgb(11, 11, 11);
+    }
+
+    .qty {
+      font-size: 18px;
+      font-weight: bold;
+      padding: 0 6px;
+    }
+
+    #totalPrice {
+      max-width: 600px;
+      margin: 20px auto;
+      padding: 15px;
+      background: #fff;
+      border-radius: 8px;
+      font-size: 20px;
+      font-weight: bold;
+      color: #222;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+      text-align: right;
+    }
+    .lastbutton{
+      display: flex;
+      justify-content: space-between;
+      margin: auto;
+      
+    }
+  </style>
+</head>
+<body>
+  <div class ="box">
+
+    <h1>Your Order</h1>
+    <div id="orderItems"></div>
+    <h2 id="totalPrice"></h2>
+    <div class="lastbutton">
+
+      <button onclick="goback()" >Explore More</button>
+      <button onclick="goNext()" >Order Now </button>
+    </div>
+  </div>
+
+  <script>
+ function goback() {
+  window.location.href = "./MenuPage.html"; // link to your next page
+}
+ function goNext() {
+  window.location.href = "./Payment.html"; // link to your next page
+}
+    function fetchCartFromDB() {
+      // fetch("http://localhost:4000/cart" )
+      fetch("http://localhost:4000/cart", { credentials: "include" })
+        .then(res => res.json())
+        .then(cart => {
+          localStorage.setItem("cart", JSON.stringify(cart)); // sync localStorage
+          renderCart();
+        })
+        .catch(err => console.error("Error fetching cart:", err));
+    }
+
+    function renderCart() {
+      let cart = JSON.parse(localStorage.getItem("cart")) || [];
+      let container = document.getElementById("orderItems");
+      let total = 0;
+      container.innerHTML = "";
+      cart.forEach((item, index) => {
+  let div = document.createElement("div");
+  div.className = "itemCard";
+div.innerHTML = `
+  <div class="itemInfo">
+    <b>${item.product_name}</b><br>
+    ₹${item.price} x ${item.quantity}
+  </div>
+
+  <div class="controls">
+    <button onclick="decrement(${index})">-</button>
+    <span class="qty">${item.quantity}</span>
+    <button onclick="increment(${index})">+</button>
+  </div>
+`;
+
+  // div.innerHTML = `
+  //   <b>${item.product_name}</b> - ₹${item.price} x ${item.quantity}
+  //   <button onclick="decrement(${index})">-</button>
+  //   <button onclick="increment(${index})">+</button>
+  // `;
+  container.appendChild(div);
+  total += item.price * item.quantity;
+});
+      document.getElementById("totalPrice").innerText = "Total: ₹" + total;
+    }
+
+
+    function updateDB(item) {
+      fetch("http://localhost:4000/cart", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include", 
+        body: JSON.stringify({
+          product_name: item.product_name,
+          price: item.price,
+          quantity: item.quantity
+        })
+      })
+      .then(res => res.text())
+      .then(msg => console.log(" DB Response:", msg))
+      .catch(err => console.error("❌ DB Error:", err));
+    }
+
+    function increment(index) {
+      let cart = JSON.parse(localStorage.getItem("cart")) || [];
+      cart[index].quantity += 1;
+      localStorage.setItem("cart", JSON.stringify(cart));
+      updateDB(cart[index]);
+      renderCart();
+    }
+
+    function decrement(index) {
+      let cart = JSON.parse(localStorage.getItem("cart")) || [];
+      if (cart[index].quantity > 1) {
+        cart[index].quantity -= 1;
+        updateDB(cart[index]);
+      } else {
+        cart.splice(index, 1);
+      }
+      localStorage.setItem("cart", JSON.stringify(cart));
+      renderCart();
+    }
+
+    
+    fetchCartFromDB();
+  </script>
+</body>
+</html>
